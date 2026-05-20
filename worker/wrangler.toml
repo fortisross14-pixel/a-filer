@@ -1,0 +1,7 @@
+name = "a-filer-edgar-proxy"
+main = "src/index.js"
+compatibility_date = "2024-09-01"
+
+# After `wrangler deploy`, your Worker URL will be:
+#   https://a-filer-edgar-proxy.<your-subdomain>.workers.dev
+# Copy that URL into app/src/config.js
