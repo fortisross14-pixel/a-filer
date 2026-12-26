@@ -1,0 +1,22 @@
+import React from "react";
+const A = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
+
+export default function Theory() {
+  return <article>
+    <section><h2>What your MBA course was describing</h2>
+      <p>The number is called <b>beta</b>: how much a holding moves when the market moves 1%. (Delta is the same idea for options.) Combine holdings whose betas cancel and you have a <b>market-neutral</b> portfolio.</p>
+      <p>Cancelling beta removes the market's risk, and its reward with it. What remains is cash interest plus <b>alpha</b>, the return beta doesn't explain. So a neutral portfolio beats the market only if your picks have alpha. Correlation alone cannot supply it.</p>
+      <p>What correlation does supply is lower risk for the same return. If a mix earns more per unit of risk than the market, you can hold more of it, with borrowed money if needed, and come out ahead at equal risk. That is the honest version of “beating the market with correlations”.</p></section>
+    <section><h2>What improves on it</h2>
+      <h3>Distrust measured correlations</h3><p>A few years of prices give noisy estimates, and an optimiser picks precisely the ones that are wrong in your favour. This tool pulls them towards the average first (<A href="https://www.ledoit.net/honey.pdf">Ledoit and Wolf</A>).</p>
+      <h3>Don't forecast returns from past returns</h3><p>Average returns take decades to measure. Risk takes months. Minimum variance and risk parity therefore use only risk. “Best past Sharpe” in the lab uses past returns too, so you can compare.</p>
+      <h3>Diversify across causes, not names</h3><p>Sectors of one stock market fall together in a crash. Bonds, gold and foreign shares answer to different forces, though 2022 showed bonds and shares can fall together too.</p>
+      <h3>Low beta has paid more than theory says</h3><p>Calm shares have historically earned more than their beta justified. <A href="https://www.nber.org/papers/w16601">Frazzini and Pedersen</A> built a strategy on it. <A href="https://mysimon.rochester.edu/novy-marx/research/BABAB.pdf">Novy-Marx and Velikov</A> found that trading costs take over half its profit, and that what's left is mostly explained by owning profitable, conservatively run companies.</p>
+      <h3>Count your attempts</h3><p>Try enough strategies and one will look brilliant by luck. The lab tests eight, so it asks for a t-value of 2.73 rather than the usual 2.</p></section>
+    <section><h2>Quant and quantum are different things</h2>
+      <p><b>Quant</b> trading means using statistics. <A href="https://github.com/goldmansachs/gs-quant">gs-quant</A> is Goldman Sachs' toolkit for it. Its pricing and market data need an institutional client login. Its statistics functions are open, and this tool's figures are tested against them.</p>
+      <p><b>Quantum</b> trading would mean using quantum computers. For choosing portfolios, there is no return in it today: a <A href="https://arxiv.org/abs/2509.17876">2025 benchmark</A> on 250 problems with up to 1,000 assets found ordinary methods consistently better, and solved such problems exactly within seconds. A faster solver wouldn't help anyway, because the hard part is knowing the inputs.</p></section>
+    <section><h2>What these tests leave out</h2>
+      <ul><li>Tax, which hits strategies that trade often hardest.</li><li>The sector funds that exist today are the ones that survived. The industry history avoids this, since it includes companies that later failed.</li><li>The industry portfolios couldn't be bought cheaply for most of that period.</li><li>Betas and correlations change, most of all in a crisis.</li></ul></section>
+  </article>;
+}

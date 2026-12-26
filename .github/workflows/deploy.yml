@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "40 22 * * 1-5" # after the US market closes
   workflow_dispatch:
 
 permissions:
@@ -24,8 +26,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # If fresh prices cannot be fetched this stops here, and the live site stays as it was.
+      - run: npm run data
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

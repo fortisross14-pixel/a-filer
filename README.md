@@ -1,100 +1,45 @@
 # a-filer
 
-Type a stock ticker, read its 10-K financials. Pulls annual figures
-straight from SEC EDGAR's XBRL data, charts multi-year trends, and has
-Claude write a plain-English analyst summary.
+Measures how investments move with the market and with each other, helps you offset
+market risk, and tests whether portfolio strategies really beat the market.
 
-Live URL once deployed: `https://fortisross14-pixel.github.io/a-filer/`
+Live: https://fortisross14-pixel.github.io/a-filer/
 
----
+| Tab | What it does |
+|---|---|
+| Portfolio | Beta, volatility and risk by sector for your holdings; how to hedge or offset them; how the mix did in past crashes; a builder for any target beta |
+| Market | Correlation grid, sector correlation over time, beta and alpha per asset |
+| Strategy lab | Eight strategies replayed month by month, after costs, on US industries since 1963 and on ETFs since 2005 |
+| Theory | The ideas behind it, their limits, and quant versus quantum |
 
-## What's in here
-
-```
-a-filer/
-├── app/        Vite + React front end (deploys to GitHub Pages)
-├── worker/     Cloudflare Worker — proxies SEC EDGAR (adds User-Agent + CORS)
-└── .github/    Actions workflow: git push -> Pages deploy
-```
-
-EDGAR's API can't be called directly from a browser (no CORS, requires a
-User-Agent). The Worker solves that. GitHub Pages is static, so the proxy
-has to live somewhere with a server — that's what the Worker is for.
-
----
-
-## Run it in 3 stages
-
-### Stage 1 — Local, instantly (no accounts, no setup)
+## Run it
 
 ```bash
 cd app
 npm install
+npm run data   # downloads market history into public/data (not committed)
 npm run dev
+npm test
 ```
 
-Open the localhost URL. The app starts in **sample mode** — it ships with
-bundled data for AAPL, HCA, and KO so you see the whole thing work
-(charts, stats, Claude summary) before configuring anything.
+To track other tickers, add a line to `app/universe.json` and run `npm run data` again.
 
-### Stage 2 — Deploy the EDGAR proxy (live data for any ticker)
+## How it works
 
-```bash
-cd worker
-npm install
-npx wrangler login          # opens browser, log into your Cloudflare account
-npx wrangler deploy
-```
+It is a static site with no server, accounts or keys. A GitHub Action downloads prices after each
+US close, runs the tests, and publishes. If a download fails, the live site stays as it was.
+All calculations run in the browser, and holdings are stored only there.
 
-Wrangler prints your Worker URL, something like:
-`https://a-filer-edgar-proxy.YOURNAME.workers.dev`
+- `app/scripts/` downloads and packs the data
+- `app/src/engine/` statistics, covariance shrinkage, optimiser, strategies, backtest
+- `app/test/` checks the engine against gs-quant, SciPy and statsmodels, and checks that backtests
+  cannot see the future and find no edge in made-up markets that have none
 
-Open `app/src/config.js` and paste it in:
+## Data
 
-```js
-export const WORKER_URL = "https://a-filer-edgar-proxy.YOURNAME.workers.dev";
-```
+- Prices with dividends: Yahoo Finance, an unofficial feed for personal use that can break. Stooq
+  fills in for single stocks, without dividends.
+- Industries and factors: [Kenneth French's data library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
+- Cash rate: 3-month Treasury bill, FRED series DGS3MO
 
-Also open `worker/src/index.js` and change `SEC_USER_AGENT` to include
-your real email — SEC asks API users to identify themselves.
-
-Now `npm run dev` again — the mode badge reads `worker` and any ticker in
-`src/tickers.js` pulls live 10-K data.
-
-### Stage 3 — Deploy the site to GitHub Pages
-
-```bash
-# from the repo root
-git init
-git remote add origin https://github.com/fortisross14-pixel/a-filer.git
-git add .
-git commit -m "Initial commit: a-filer 10-K reader"
-git branch -M main
-git push -u origin main
-```
-
-Then on GitHub: **Settings -> Pages -> Source -> GitHub Actions**.
-
-Every `git push` after that rebuilds and redeploys automatically. The
-repo URL is the live URL.
-
----
-
-## Notes
-
-- **Tickers**: `app/src/tickers.js` has ~18 companies built in. EDGAR
-  needs a CIK, not a ticker. The Worker also exposes a `/tickers` route
-  returning SEC's complete list if you want to support every symbol.
-- **The Claude summary**: works as-is inside Claude.ai artifacts. In this
-  standalone deploy the API call needs an API key, which must NOT sit in
-  client code — route it through the Worker (add a `/summarize` endpoint
-  with the key as a Worker secret). Until then the app still works; the
-  summary panel just shows a notice.
-- **Data caveat**: figures are as-filed XBRL values and can differ from
-  press-release "adjusted" numbers. Not investment advice.
-
-## Why two `package.json` files
-
-`app/` and `worker/` are independent projects with different
-dependencies (React/Vite vs. Wrangler). They're kept separate so the
-Pages build never pulls in Worker tooling and vice versa.
+Not investment advice.
