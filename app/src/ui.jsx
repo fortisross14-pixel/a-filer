@@ -31,7 +31,7 @@ function niceTicks(lo, hi, n = 5) {
 
 /** series: [{ name, color, values }], x: yyyymmdd dates. */
 export function LineChart({ x, series, log = false, format, formatX, height = 280, label }) {
-  const [ref, W] = useWidth(), [at, setAt] = useState(null);
+  const [ref, W] = useWidth(), [over, setAt] = useState(null), at = over == null ? null : Math.min(over, series[0].values.length - 1);
   const pad = { l: 52, r: 12, t: 10, b: 26 }, f = log ? Math.log10 : (v) => v;
   const all = series.flatMap((s) => s.values);
   let lo = Math.min(...all), hi = Math.max(...all);
@@ -47,6 +47,7 @@ export function LineChart({ x, series, log = false, format, formatX, height = 28
   const years = x.map((d, i) => [Math.floor(d / 1e4), i]).filter(([y], i, a) => i && a[i - 1][0] !== y);
   const months = x.map((d, i) => [Math.floor(d / 100) % 100, i, Math.floor(d / 1e4)]).filter(([m], i, a) => i && a[i - 1][0] !== m);
   const marks = years.length > 3 ? years : months.map(([m, i, y]) => [m === 1 || months.length > 14 ? `${MONTHS[m - 1]} ${y}` : MONTHS[m - 1], i]);
+  if (months.length < 2) { marks.length = 0; const k = Math.max(1, Math.ceil(x.length / Math.max(2, Math.floor(W / 90)))); x.forEach((d, i) => { if (i % k === 0) marks.push([`${d % 100} ${MONTHS[(Math.floor(d / 100) % 100) - 1]}`, i]); }); }
   const every = Math.max(1, Math.ceil(marks.length / Math.max(2, Math.floor(W / 90))));
   const move = (e) => {
     const b = e.currentTarget.getBoundingClientRect();

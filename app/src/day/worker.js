@@ -2,12 +2,20 @@
 import { loadIndex, loadSessions } from "./data.js";
 import { RULES, ruleById, defaults } from "../engine/day/strategies.js";
 import { run, summary, ACCOUNT, tValue } from "../engine/day/sim.js";
+import { loadMarket } from "../invest/data.js";
+import { monthStarts } from "../engine/invest/market.js";
+import { tune, alone, history, lead } from "../engine/invest/model.js";
 import { sweep, splitTest, walkForward, total } from "../engine/day/tune.js";
 
 const latest = {};
 const breathe = () => new Promise((r) => setTimeout(r));
 
 const jobs = {
+  async tuneMonths({ base, months, cfg }) { const mk = await loadMarket(base); return tune(mk, monthStarts(mk.dates), months, cfg); },
+  async signals({ base, cfg }) {
+    const mk = await loadMarket(base), st = monthStarts(mk.dates), brains = [["ml", "Machine learning, three models averaged"], ["net", "Neural network alone"]];
+    return [...alone(mk, st, cfg), ...brains.map(([brain, name]) => { const h = history(mk, st, { ...cfg, brain }); return { id: brain, side: 1, name, ...lead(h, "avg"), spy: lead(h).mean, n: h.length }; })];
+  },
   async sweep({ base, sym, span, rule: id, p, acct }) {
     const s = await loadSessions(base, sym, span), rule = ruleById(id), g = sweep(s, rule, p, acct), at = Math.floor(s.length * 0.6);
     const split = splitTest(g.cells, at), wf = walkForward(g.cells), own = run(s, rule, p, acct).rets;

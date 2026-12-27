@@ -4,10 +4,11 @@ import { day } from "./format.js";
 import Market from "./Market.jsx";
 import Portfolio from "./Portfolio.jsx";
 import Lab from "./Lab.jsx";
+import Invest from "./invest/Invest.jsx";
 import Day from "./day/Day.jsx";
 import Theory from "./Theory.jsx";
 
-const TABS = [["portfolio", "Portfolio", Portfolio], ["market", "Market", Market], ["lab", "Strategy lab", Lab], ["day", "Day trading", Day], ["theory", "Theory", Theory]];
+const TABS = [["portfolio", "Portfolio", Portfolio], ["market", "Market", Market], ["lab", "Strategy lab", Lab], ["invest", "Monthly picks", Invest], ["day", "Day trading", Day], ["theory", "Theory", Theory]];
 const fromHash = () => { const h = window.location.hash.slice(1); return TABS.some((t) => t[0] === h) ? h : "portfolio"; };
 
 export default function App() {

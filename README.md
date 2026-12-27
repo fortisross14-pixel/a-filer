@@ -10,6 +10,7 @@ Live: https://fortisross14-pixel.github.io/a-filer/
 | Portfolio | Beta, volatility and risk by sector for your holdings; how to hedge or offset them; how the mix did in past crashes; a builder for any target beta |
 | Market | Correlation grid, sector correlation over time, beta and alpha per asset |
 | Strategy lab | Eight strategies replayed month by month, after costs, on US industries since 1963 and on ETFs since 2005 |
+| Monthly picks | Stand on any day since 2008 with $100,000: a model picks S&P 500 companies from prices known by then, and you watch the month play out. Adjustable signals or machine learning, your own test months, every earlier month, and a check on tuning |
 | Day trading | Seven intraday rules on 17 symbols with a mock account: adjustable settings, a profit calendar, bar-by-bar replay of any day, and tests for overfitting |
 | Theory | The ideas behind it, their limits, and quant versus quantum |
 
@@ -36,6 +37,14 @@ All calculations run in the browser, and holdings are stored only there.
 - `app/test/` checks the engine against gs-quant, SciPy and statsmodels, and checks that backtests
   cannot see the future and find no edge in made-up markets that have none
 
+### How monthly picks stay honest
+
+- The model sees prices up to the evening before, buys at the next close, and picks only from companies in the index that evening.
+- `app/sp500.json` holds who joined and left, from Wikipedia as of 27 December 2026. Later changes must be added by hand.
+- Yahoo drops companies that failed or were bought. Compared with RSP, a real equal-weight fund, that flatters results by
+  nothing measurable from 2024, about 1% a year from 2012 to 2023, and nearly 4% a year before 2012. It will grow as more companies disappear.
+- `research/ml_picks.py` trains the machine-learning models and writes `app/ml-picks.json`. Run it again to cover months after December 2026.
+
 ### How the day-trading simulator stays honest
 
 - A rule sees only bars that have closed. Its orders work from the next bar. Tests scramble the future and check that nothing earlier changes.
@@ -49,6 +58,7 @@ All calculations run in the browser, and holdings are stored only there.
 - Prices with dividends: Yahoo Finance, an unofficial feed for personal use that can break. Stooq
   fills in for single stocks, without dividends.
 - Industries and factors: [Kenneth French's data library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)
+- S&P 500 membership: Wikipedia, [current](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) and [historical](https://en.wikipedia.org/wiki/Historical_components_of_the_S%26P_500) lists, CC BY-SA 4.0
 - Intraday bars: Yahoo Finance, 5-minute for 60 trading days and hourly for about three years. Hourly crypto since 2017
   comes from [Binance's public archive](https://data.binance.vision)
 - Cash rate: 3-month Treasury bill, FRED series DGS3MO
