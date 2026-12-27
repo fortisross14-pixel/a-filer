@@ -7,6 +7,7 @@ import Portfolio from "./Portfolio.jsx";
 import Lab from "./Lab.jsx";
 import Invest from "./invest/Invest.jsx";
 import Day from "./day/Day.jsx";
+import Mock from "./mock/Mock.jsx";
 import Theory from "./Theory.jsx";
 
 // id, name, short name for the phone bar, page, icon
@@ -16,9 +17,10 @@ const TABS = [
   ["lab", "Strategy lab", "Lab", Lab, "M8.5 3h5M9.5 3v6L4.5 17.500a1.3 1.3 0 0 0 1.1 2h10.800a1.3 1.3 0 0 0 1.1-2L12.5 9V3M7 14h8"],
   ["invest", "Monthly picks", "Picks", Invest, "M3 5.500h16V19H3zM3 9.500h16M7.5 3v4M14.5 3v4M8 14.300l2.2 2.2 4-4"],
   ["day", "Day trading", "Day", Day, "M6 3v3M6 14v4M3.8 6h4.400v8H3.800zM16 4v4M16 15v4M13.8 8h4.400v7h-4.400z"],
+  ["mock", "Mock money", "Mock", Mock, "M3 6.500h16V18H3zM3 6.500 14.500 3.500v3M14 12.300h1.500M3 10h16"],
   ["theory", "Theory", "Theory", Theory, "M11 5.500C9 4 6 3.7 3 4v13.500c3-.3 6 0 8 1.5 2-1.5 5-1.8 8-1.500V4c-3-.3-6 0-8 1.500zM11 5.500V19"],
 ];
-const fromHash = () => { const h = window.location.hash.slice(1); return TABS.some((t) => t[0] === h) ? h : "portfolio"; };
+const fromHash = () => { const h = window.location.hash.slice(1).split("=")[0]; return TABS.some((t) => t[0] === h) ? h : "portfolio"; };
 
 export default function App() {
   const [db, setDb] = useState(null), [err, setErr] = useState(null), [tab, setTab] = useState(fromHash);

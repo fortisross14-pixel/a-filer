@@ -10,10 +10,10 @@ function unpack(codes, at, n) {
 /** index: index.json, codes: Int16Array of prices.bin, ml: ranked machine-learning picks per month. Prices are logs, so differences are growth. */
 export function openMarket(index, codes, ml = null) {
   const { dates } = index, spy = unpack(codes, index.market[0], index.market[2]);
-  const stocks = index.stocks.map((s) => ({ id: s.id, name: s.name, sector: s.sector, spans: s.spans, first: s.first, p: unpack(codes, s.at, s.n) }));
+  const stocks = index.stocks.map((s) => ({ id: s.id, name: s.name, sector: s.sector, spans: s.spans, first: s.first, px: s.px, p: unpack(codes, s.at, s.n) }));
   const cash = new Float64Array(dates.length + 1); // running total of daily T-bill returns
   index.rf.forEach((r, i) => (cash[i + 1] = cash[i] + r * 1e-7));
-  return { dates, spy, stocks, cash, spans: index.spans, ml, cache: new Map() };
+  return { dates, spy, spyPx: index.market[3], eurusd: index.eurusd, stocks, cash, spans: index.spans, ml, cache: new Map() };
 }
 const inIndex = (spans, d) => spans.some(([a, b]) => a <= d && (b === 0 || b > d));
 export const price = (s, i) => (i < s.first || i >= s.first + s.p.length ? NaN : s.p[i - s.first]);
@@ -82,5 +82,16 @@ export function snapshot(mk, t) {
   const snap = { t, e, month, ml: ranked("ml"), net: ranked("net"), end, list, raw, rank, got, members: mk.spans.filter((sp) => inIndex(sp, dates[e])).length, spy: Math.expm1(spy[end] - spy[t]), avg: list.length ? got.reduce((a, b) => a + b, 0) / list.length : 0, up: Math.exp(spy[e]) >= sum / 200, cash: mk.cash[end + 1] - mk.cash[t + 1] };
   mk.cache.set(t, snap);
   return snap;
+}
+/** The same view for the session after the newest prices: what is known tonight, with no outcome yet. */
+export function upcoming(mk) {
+  const { dates, stocks, spy } = mk, t = dates.length, e = t - 1, list = [];
+  for (const s of stocks) {
+    const k = e - s.first; if (k < YEAR || k >= s.p.length || !inIndex(s.spans, dates[e])) continue;
+    let whole = true; for (let i = k - YEAR; i <= k; i++) if (!Number.isFinite(s.p[i])) { whole = false; break; }
+    if (whole) list.push(s);
+  }
+  const raw = SIGNALS.map((g) => Float64Array.from(list, (s) => g.value(s.p, e - s.first))); let sum = 0; for (let i = e - 199; i <= e; i++) sum += Math.exp(spy[i]);
+  return { t, e, list, raw, rank: raw.map(ranks), up: Math.exp(spy[e]) >= sum / 200 };
 }
 function lastKnown(p, i, t) { while (i > t && !Number.isFinite(p(i))) i--; return p(i); }

@@ -12,6 +12,7 @@ Live: https://fortisross14-pixel.github.io/a-filer/
 | Strategy lab | Eight strategies replayed month by month, after costs, on US industries since 1963 and on ETFs since 2005 |
 | Monthly picks | Stand on any day since 2008 with $100,000: a model picks S&P 500 companies from prices known by then, and you watch the month play out. Adjustable signals or machine learning, your own test months, every earlier month, and a check on tuning |
 | Day trading | Seven intraday rules on 17 symbols with a mock account: adjustable settings, a profit calendar, bar-by-bar replay of any day, and tests for overfitting |
+| Mock money | Pick an amount, an account with its real fees and a strategy, then press start. It trades every market day from then on, beside the same money in an S&P 500 fund. Several accounts can run at once, and rehearsals can start on a past date |
 | Theory | The ideas behind it, their limits, and quant versus quantum |
 
 ## Run it
@@ -53,6 +54,16 @@ All calculations run in the browser, and holdings are stored only there.
 - Misreported trades that spike and vanish within one bar are trimmed, for stocks and funds only.
 - On random prices the rules earn nothing, which the tests check.
 
+### How mock money works
+
+- There is no server. Each time the page opens, it works out every trade since the start from the published prices, so nothing is missed
+  while it is closed. The exception is day trading: 5-minute prices last about 60 trading days, so open the page at least every two months.
+- An account's first trade is in the first session that opens after you press start. Settings are fixed from then on, and each decision and its
+  price are saved in the browser, so later price corrections can't rewrite it.
+- `app/src/engine/mock/accounts.js` holds the fees, taken from each company's published prices on 27 December 2026. Update them there.
+- `app/src/engine/mock/calendar.js` lists market holidays through 2027. Add later years there.
+- Taxes, interest on cash, dividends paid as cash and moves in the exchange rate are left out. Dividends count as reinvested.
+
 ## Data
 
 - Prices with dividends: Yahoo Finance, an unofficial feed for personal use that can break. Stooq
@@ -61,6 +72,6 @@ All calculations run in the browser, and holdings are stored only there.
 - S&P 500 membership: Wikipedia, [current](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) and [historical](https://en.wikipedia.org/wiki/Historical_components_of_the_S%26P_500) lists, CC BY-SA 4.0
 - Intraday bars: Yahoo Finance, 5-minute for 60 trading days and hourly for about three years. Hourly crypto since 2017
   comes from [Binance's public archive](https://data.binance.vision)
-- Cash rate: 3-month Treasury bill, FRED series DGS3MO
+- Cash rate: 3-month Treasury bill, FRED series DGS3MO. Dollars per euro: FRED series DEXUSEU
 
 Not investment advice.

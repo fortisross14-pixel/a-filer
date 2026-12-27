@@ -6,6 +6,7 @@ import { useJob } from "../day/useJob.js";
 import { Tiles, Pick, LineChart, SortTable, Slider, Range, Adjust, Loading, Spark, heat } from "../ui.jsx";
 import { pct, signed, num, usd, day as fmtDay, mon } from "../format.js";
 import Tuning from "./Tuning.jsx";
+import { toMock } from "../mock/send.js";
 
 const BASE = `${import.meta.env.BASE_URL}data/invest/`, KEY = "a-filer:invest", TESTS = [202401, 202501, 202512, 202601, 202612];
 const START = { cfg: DEFAULTS, months: TESTS, date: null };
@@ -112,7 +113,7 @@ function Screen({ mk }) {
           <button aria-label="Next month" disabled={at < 0} onClick={() => { const n = starts.find((s) => s.t > t); go(n ? n.t : mk.dates.length - 1); }}>→</button>
           <button onClick={() => go(starts[Math.floor(Math.random() * starts.length)].t, true)}>Surprise me</button><button onClick={() => go(mk.dates.length - 1)}>Today</button></div></div>
       <Result mk={mk} snap={snap} cfg={cfg} m={m} setSeen={setSeen} />
-      <div className="row" style={{ margin: "18px 0 0", justifyContent: "space-between" }}><p className="dim" style={{ margin: 0 }}>It knows prices up to the evening before, buys at this day's close and sells {snap.end > t ? fmtDay(mk.dates[snap.end]) : "a month later"}.</p>{month && <button onClick={() => toggle(month)}>{months.includes(month) ? "Remove from test months" : "Add to test months"}</button>}</div></section>
+      <div className="row" style={{ margin: "18px 0 0", justifyContent: "space-between" }}><p className="dim" style={{ margin: 0 }}>It knows prices up to the evening before, buys at this day's close and sells {snap.end > t ? fmtDay(mk.dates[snap.end]) : "a month later"}.</p><div className="row" style={{ margin: 0 }}>{month && <button onClick={() => toggle(month)}>{months.includes(month) ? "Remove from test months" : "Add to test months"}</button>}{rules && <button onClick={() => toMock({ kind: "picks", count: cfg.count, money: cfg.money, slip: 5 })}>Try it with mock money</button>}</div></div></section>
     <Adjust label="Model and settings">
       <Pick label="Who picks the shares" value={cfg.brain} options={BRAINS} onChange={(v) => set({ brain: v })} />
       <p className="dim">{rules ? "Every company gets a rank on each signal. The weights add them up, and the best totals are bought. Below zero buys the opposite." : "Trained again every January, only on data from before that year. It looks at 42 facts per company, but can't explain a choice. Picks run to December 2026."}</p>

@@ -8,6 +8,7 @@ import { useJob } from "./useJob.js";
 import Replay from "./Replay.jsx";
 import Calendar from "./Calendar.jsx";
 import Tuning from "./Tuning.jsx";
+import { toMock } from "../mock/send.js";
 
 const BASE = `${import.meta.env.BASE_URL}data/day/`, KEY = "a-filer:day";
 const START = { sym: "SPY", span: "hour", rule: "orb", params: {}, acct: ACCOUNT };
@@ -93,7 +94,7 @@ export default function Day() {
         { label: "Winning trades", value: pct(s.winRate, 0), note: `${s.trades.toLocaleString("en-US")} trades. Average win ${signed(s.avgWin, 2)}, loss ${signed(s.avgLoss, 2)}` },
         { label: "Gain per trade", value: bp(s.edge), note: `Before costs, which take ${bp(acct.cost * 2)}` },
         { label: "t-value", value: num(s.t, 1), note: "Above 2 is hard to get by luck" },
-      ]} /></section>
+      ]} />{!crypto && <button style={{ marginTop: 20 }} onClick={() => toMock({ kind: "day", rule: rule.id, sym: loaded.sym.id, mood: acct.mood, money: acct.money, slip: Math.round(acct.cost) })}>Try it with mock money</button>}</section>
     <Adjust label="Strategy and settings">
       <Pick label="Strategy" value={rule.id} options={RULES.map((r) => [r.id, r.name])} onChange={(v) => set({ rule: v })} />
       <p className="dim">{rule.what}</p>
