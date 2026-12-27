@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { RULES, ruleById, defaults } from "../engine/day/strategies.js";
 import { ACCOUNT, run, summary } from "../engine/day/sim.js";
 import { SPANS, loadIndex, loadSessions } from "./data.js";
-import { Tiles, Pick, LineChart, SortTable } from "../ui.jsx";
+import { Tiles, Pick, LineChart, SortTable, Slider, Adjust, Loading } from "../ui.jsx";
 import { pct, signed, num, usd, day as fmtDay } from "../format.js";
 import { useJob } from "./useJob.js";
 import Replay from "./Replay.jsx";
@@ -15,10 +15,8 @@ const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); retu
 const wide = window.innerWidth > 860;
 const bp = (v, d = 1) => `${num(v, d)} bp`;
 
-function Slider({ q, value, onChange, note }) {
-  return <label className="slider"><span>{q.label}<b>{q.show ? q.show(value) : num(value, q.step < 0.1 ? 2 : q.step < 1 ? (Number.isInteger(value * 10) ? 1 : 2) : 0)}{!q.show && q.unit && ` ${q.unit}`}</b></span>
-    <input type="range" min={q.min} max={q.max} step={q.step} value={value} onChange={(e) => onChange(+e.target.value)} />{(note || q.help) && <small>{note || q.help}</small>}</label>;
-}
+const Setting = ({ q, value, onChange, note }) => <Slider label={q.label} min={q.min} max={q.max} step={q.step} value={value} onChange={onChange} help={note || q.help}
+  show={(v) => (q.show ? q.show(v) : `${num(v, q.step < 0.1 ? 2 : q.step < 1 ? (Number.isInteger(v * 10) ? 1 : 2) : 0)}${q.unit ? ` ${q.unit}` : ""}`)} />;
 const ACCT = [
   { id: "money", label: "Starting money", min: 1000, max: 100000, step: 1000, show: usd },
   { id: "risk", label: "Risk per trade", min: 0.25, max: 5, step: 0.25, unit: "%", k: 100, help: "Share of the account lost if a stop is hit" },
@@ -78,7 +76,7 @@ export default function Day() {
   }, [sessions, rule, p, acct]);
   const at = useMemo(() => { if (!sessions) return 0; const i = date ? sessions.findLastIndex((s) => s.date <= date) : -1; return i < 0 ? sessions.length - 1 : i; }, [sessions, date]);
   if (err) return <p role="alert">{err}</p>;
-  if (!test) return <p className="busy">Loading price bars…</p>;
+  if (!test) return <Loading>Loading price bars…</Loading>;
 
   const setP = (x) => set({ params: { ...cfg.params, [cfg.rule]: { ...p, ...x } } }), setA = (x) => set({ acct: { ...acct, ...x } });
   const pickSym = (id) => { const s = index.find((q) => q.id === id); set({ sym: id, acct: { ...acct, cost: s.cost } }); };
@@ -87,31 +85,31 @@ export default function Day() {
   const read1 = !s.trades ? "It never traded. Loosen the settings." : s.total <= 0 ? (s.edge > 0 ? "The rule found small gains, but costs ate them." : "The rule lost even before costs.") : s.t < 2 ? "It made money, but a run this good is common by luck alone." : "Better than luck usually produces. Now check the settings test below.";
 
   return <div className="bench">
-    <aside>
+    <section className="hero"><div className="eyebrow">{rule.name} on {loaded.sym.name}, {days.toLocaleString("en-US")} trading days</div>
+      <div className="big">{usd(end)}</div><p>{signed(s.total)} from {usd(acct.money)}. {read1} Buying {loaded.sym.id} once and holding it would have left you with {usd(held)}.</p>
+      <LineChart area label="Mock account value" height={300} x={keep(sessions.map((q) => q.date))} series={[{ name: `Holding ${loaded.sym.id}`, color: "var(--ref)", values: keep(test.hold) }, { name: rule.name, color: "var(--blue)", values: keep(test.equity.slice(1)) }]} log={days > 1500 && Math.min(...test.equity) > acct.money * 0.02} format={(v) => (v >= 1e4 ? `$${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : usd(v))} formatX={fmtDay} />
+      <Tiles items={[
+        { label: "Worst drop", value: pct(s.maxDD), note: `${fmtDay(sessions[0].date)} to ${fmtDay(sessions.at(-1).date)}` },
+        { label: "Winning trades", value: pct(s.winRate, 0), note: `${s.trades.toLocaleString("en-US")} trades. Average win ${signed(s.avgWin, 2)}, loss ${signed(s.avgLoss, 2)}` },
+        { label: "Gain per trade", value: bp(s.edge), note: `Before costs, which take ${bp(acct.cost * 2)}` },
+        { label: "t-value", value: num(s.t, 1), note: "Above 2 is hard to get by luck" },
+      ]} /></section>
+    <Adjust label="Strategy and settings">
       <Pick label="Strategy" value={rule.id} options={RULES.map((r) => [r.id, r.name])} onChange={(v) => set({ rule: v })} />
       <p className="dim">{rule.what}</p>
       <Pick label="Trade" value={loaded.sym.id} options={index.map((x) => [x.id, `${x.id} · ${x.name}`])} onChange={pickSym} />
       <Pick label="Price history" value={span} options={SPANS.filter(([k]) => (k !== "daily" || !rule.intraday) && (k !== "long" || loaded.sym.long))} onChange={(v) => set({ span: v })} />
       <h3>Strategy settings</h3>
-      {rule.params.map((q) => q.options ? <Pick key={q.id} label={q.label} value={p[q.id]} options={q.options} onChange={(v) => setP({ [q.id]: v })} /> : <Slider key={q.id} q={q} value={p[q.id]} note={(span === "hour" || span === "long") && q.unit === "min" && q.id !== "before" && p[q.id] % 60 ? `Hourly bars round this up to ${Math.ceil(p[q.id] / 60) * 60} min` : ""} onChange={(v) => setP({ [q.id]: v })} />)}
+      {rule.params.map((q) => q.options ? <Pick key={q.id} label={q.label} value={p[q.id]} options={q.options} onChange={(v) => setP({ [q.id]: v })} /> : <Setting key={q.id} q={q} value={p[q.id]} note={(span === "hour" || span === "long") && q.unit === "min" && q.id !== "before" && p[q.id] % 60 ? `Hourly bars round this up to ${Math.ceil(p[q.id] / 60) * 60} min` : ""} onChange={(v) => setP({ [q.id]: v })} />)}
       <button onClick={() => { const { [rule.id]: _, ...rest } = cfg.params; set({ params: rest, acct: { ...ACCOUNT, money: acct.money, cost: loaded.sym.cost } }); }}>Back to original settings</button>
-      <details open={wide}><summary>When to trade</summary>
+      <details open={wide}><summary>When to trade</summary><div>
       <Pick label="Direction" value={acct.side} options={[["both", "Buy and short"], ["long", "Buy only"], ["short", "Short only"]]} onChange={(v) => setA({ side: v })} />
       <Pick label="Long-term trend" value={acct.trend} options={[["any", "Ignore it"], ["with", "Trade only with it"]]} onChange={(v) => setA({ trend: v })} />
       <Pick label="Market mood" value={acct.mood} options={[["any", "Any day"], ["wild", "Only volatile spells"], ["calm", "Only calm spells"]]} onChange={(v) => setA({ mood: v })} />
-      </details><details open={wide}><summary>Mock account</summary>
-      {ACCT.map((q) => <Slider key={q.id} q={q} value={+(acct[q.id] * (q.k ?? 1)).toFixed(4)} onChange={(v) => setA({ [q.id]: v / (q.k ?? 1) })} />)}</details>
-    </aside>
-    <div>
-      <section className="lead"><h2>{usd(acct.money)} became {usd(end)} in {days.toLocaleString("en-US")} trading days</h2>
-        <p>{read1} Buying {loaded.sym.id} once and holding it would have left you with {usd(held)}. {fmtDay(sessions[0].date)} to {fmtDay(sessions.at(-1).date)}.</p></section>
-      <Tiles items={[
-        { label: "Return", value: signed(s.total), note: `Worst drop ${pct(s.maxDD)}` },
-        { label: "Winning trades", value: pct(s.winRate, 0), note: `${s.trades.toLocaleString("en-US")} trades. Average win ${signed(s.avgWin, 2)}, loss ${signed(s.avgLoss, 2)}` },
-        { label: "Gain per trade before costs", value: bp(s.edge), note: `Costs take ${bp(acct.cost * 2)}` },
-        { label: "t-value", value: num(s.t, 1), note: "Above 2 is hard to get by luck" },
-      ]} />
-      <LineChart label="Mock account value" x={keep(sessions.map((q) => q.date))} series={[{ name: `Holding ${loaded.sym.id}`, color: "var(--ink2)", values: keep(test.hold) }, { name: rule.name, color: "var(--blue)", values: keep(test.equity.slice(1)) }]} log={days > 1500 && Math.min(...test.equity) > acct.money * 0.02} format={(v) => (v >= 1e4 ? `$${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : usd(v))} formatX={fmtDay} />
+      </div></details><details open={wide}><summary>Mock account</summary><div>
+      {ACCT.map((q) => <Setting key={q.id} q={q} value={+(acct[q.id] * (q.k ?? 1)).toFixed(4)} onChange={(v) => setA({ [q.id]: v / (q.k ?? 1) })} />)}</div></details>
+    </Adjust>
+    <div className="rest">
       <section><h2>Every day</h2><p>Click a day to see what the strategy did.</p><Calendar sessions={sessions} rets={test.rets} at={at} setAt={(i) => setDate(sessions[i].date)} /></section>
       <section><h2>Relive one day</h2><p>“Surprise me” drops you at the open of a random day. Step forward and decide for yourself before the strategy does.</p>
         <Replay sessions={sessions} at={at} setAt={(i) => setDate(sessions[i].date)} rule={rule} p={p} acct={acct} equity={test.equity} rets={test.rets} name={loaded.sym.id} tag={crypto ? "UTC" : "New York time"} /></section>

@@ -17,13 +17,13 @@ export default function Calendar({ sessions, rets, at, setAt }) {
   const first = cells[0].col, sum = cells.reduce((v, c) => v * (1 + c.r), 1) - 1, shown = over ?? cells.find((c) => c.i === at);
   const box = useRef(null), mine = cells.find((c) => c.i === at);
   useEffect(() => {
-    const e = box.current, x = 26 + (mine.col - first) * 13;
+    const e = box.current, x = 33 + ((mine.col - first) * (e.scrollWidth - 40)) / (cells.at(-1).col - first + 1);
     if (x < e.scrollLeft || x > e.scrollLeft + e.clientWidth - 30) e.scrollLeft = x - e.clientWidth / 2;
   }, [at, sessions]);
   return <>
     <div className="row">{years.length > 1 && <><button onClick={() => pick(here - 1)} disabled={here === years[0]} aria-label="Previous year">←</button><b className="when">{here}</b><button onClick={() => pick(here + 1)} disabled={here === years.at(-1)} aria-label="Next year">→</button></>}
       <span>{signed(sum)} for the year</span><span className="dim">{shown && `${fmtDay(shown.date)}: ${shown.r ? signed(shown.r, 2) : "no gain or loss"}`}</span></div>
-    <div className="scroll" ref={box}><div className="cal" style={{ gridTemplateRows: `16px repeat(${rows}, 11px)` }} onPointerLeave={() => setOver(null)}>
+    <div className="scroll" ref={box}><div className="cal" style={{ gridTemplateRows: `16px repeat(${rows}, 15px)` }} onPointerLeave={() => setOver(null)}>
       {NAMES.slice(0, rows).map((n, k) => <span key={n} style={{ gridRow: k + 2, gridColumn: 1 }}>{k % 2 ? "" : n}</span>)}
       {MON.map((m, k) => { const c = cells.find((x) => Math.floor(x.date / 100) % 100 === k + 1); return c && <span key={m} style={{ gridRow: 1, gridColumn: `${c.col - first + 2} / span 4` }}>{m}</span>; })}
       {cells.map((c) => <button key={c.i} aria-label={`${fmtDay(c.date)}: ${signed(c.r, 2)}`} aria-pressed={c.i === at} style={{ gridRow: c.row + 2, gridColumn: c.col - first + 2, background: heat(-Math.max(-1, Math.min(1, c.r / top))) }} onPointerEnter={() => setOver(c)} onFocus={() => setOver(c)} onClick={() => setAt(c.i)} />)}

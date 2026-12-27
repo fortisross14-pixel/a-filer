@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { tradeDay } from "../engine/day/sim.js";
-import { useWidth } from "../ui.jsx";
+import { useWidth, Range } from "../ui.jsx";
 import { pct, signed, day as fmtDay, usd } from "../format.js";
 
 export const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -13,7 +13,7 @@ const cash = (v) => {
 
 /** Candles up to bar `seen`, with levels and trades. The scale uses only what is on screen, so it cannot hint at what comes next. */
 function Candles({ day, before, res, seen, tag }) {
-  const [ref, W] = useWidth(), H = 340, wide = W > 560, pad = { l: 60, r: wide ? 112 : 14, t: 14, b: 24 };
+  const [ref, W] = useWidth(), H = 380, wide = W > 560, pad = { l: 60, r: wide ? 112 : 14, t: 14, b: 24 };
   const bars = [...before.map((b) => ({ ...b, old: true })), ...Array.from({ length: Math.max(0, seen + 1) }, (_, i) => ({ o: day.o[i], h: day.h[i], l: day.l[i], c: day.c[i], i }))];
   if (seen < 0) bars.push({ o: day.o[0], h: day.o[0], l: day.o[0], c: day.o[0], i: 0 });
   const total = before.length + day.n, lines = [...new Map(res.lines.filter((l) => l.i <= seen).map((l) => [l.name, l])).values()];
@@ -24,14 +24,14 @@ function Candles({ day, before, res, seen, tag }) {
   const at = (i) => x(before.length + i), ticks = [0.1, 0.37, 0.63, 0.9].map((f) => lo + (hi - lo) * f);
   const labels = near.map((l) => ({ ...l, ty: y(l.y) + (wide ? 4 : -5) })).sort((a, b) => a.ty - b.ty);
   for (let i = 1; i < labels.length; i++) labels[i].ty = Math.max(labels[i].ty, labels[i - 1].ty + 14);
-  const step = day.size ? Math.max(1, Math.round(day.n / Math.max(3, Math.floor(W / 150)))) : 0;
+  const step = day.size ? Math.max(1, Math.round(day.n / Math.max(3, Math.floor(W / 150))), Math.ceil(46 / w)) : 0, left = !wide && before.length > 5;
   const marks = res.trades.flatMap((t) => [t.i <= seen && { k: t.i, v: t.entry, buy: t.side > 0, word: t.side > 0 ? "Buy" : "Short" }, t.j <= seen && { k: t.j, v: t.exit, buy: t.side < 0, word: t.side > 0 ? "Sell" : "Cover" }]).filter(Boolean);
   return <div ref={ref} className="candles"><svg width={W} height={H} role="img" aria-label={`Price chart for ${fmtDay(day.date)}`}>
     {ticks.map((v) => <g key={v}><line className="grid" x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} /><text x={pad.l - 8} y={y(v) + 4} textAnchor="end">{px(v)}</text></g>)}
     {before.length > 0 && <line className="cross" x1={pad.l + before.length * w} x2={pad.l + before.length * w} y1={pad.t} y2={H - pad.b} />}
     {bars.map((b, k) => { const up = b.c >= b.o, c = up ? "var(--blue)" : "var(--red)"; return <g key={k} opacity={b.old ? 0.35 : 1}><line x1={x(k)} x2={x(k)} y1={y(b.h)} y2={y(b.l)} stroke={c} /><rect x={x(k) - Math.max(1, w * 0.36)} width={Math.max(2, w * 0.72)} y={y(Math.max(b.o, b.c))} height={Math.max(1, Math.abs(y(b.o) - y(b.c)))} fill={up ? "var(--bg)" : c} stroke={c} /></g>; })}
     {near.map((l) => <line key={l.name} x1={at(0) - w / 2} x2={W - pad.r} y1={y(l.y)} y2={y(l.y)} className="level" />)}
-    {labels.map((l) => <text key={l.name} x={W - pad.r + (wide ? 6 : 0)} y={l.ty} textAnchor={wide ? "start" : "end"} className="lab">{l.name}</text>)}
+    {labels.map((l) => <text key={l.name} x={left ? at(0) - w / 2 - 6 : W - pad.r + (wide ? 6 : 0)} y={left ? l.ty + 9 : l.ty} textAnchor={wide ? "start" : "end"} className="lab">{l.name}</text>)}
     {res.trades.filter((t) => t.i <= seen).map((t, k) => { const j = Math.min(t.j, seen); return <line key={k} x1={at(t.i)} y1={y(t.entry)} x2={at(j)} y2={y(t.j <= seen ? t.exit : day.c[j])} className="trade" />; })}
     {marks.map((m, k) => { const X = at(m.k), Y = y(m.v), d = m.buy ? 1 : -1, end = X > W - pad.r - 40; return <g key={k}><path d={`M${X},${Y} l-6,${d * 10} l12,0 z`} className="mark" /><text x={X + (end ? -9 : 9)} y={Y + d * 13 + 3} textAnchor={end ? "end" : "start"} className="word">{m.word}</text></g>; })}
     {step > 0 && Array.from({ length: Math.ceil(day.n / step) }, (_, k) => k * step).map((i) => <text key={i} x={at(i)} y={H - 6} textAnchor="middle">{clock(day.t[i])}</text>)}
@@ -77,7 +77,7 @@ export default function Replay({ sessions, at, setAt, rule, p, acct, equity, ret
     <Candles day={day} before={before} res={res} seen={seen} tag={tag} />
     <div className="row"><button onClick={() => { if (over) setSeen(-1); setPlaying(!playing); }}>{playing ? "Pause" : over ? "Replay the day" : "Play"}</button>
       <button onClick={() => { setPlaying(false); setSeen(Math.min(day.n - 1, seen + 1)); }} disabled={over}>Next bar</button>
-      <input type="range" aria-label="Time of day" min={-1} max={day.n - 1} value={seen} onChange={(e) => { setPlaying(false); setSeen(+e.target.value); }} /></div>
+      <Range aria-label="Time of day" min={-1} max={day.n - 1} value={seen} onChange={(v) => { setPlaying(false); setSeen(v); }} /></div>
     <ol className="log">{story(day, res, money, seen).map((e, k) => <li key={k}><span>{e.t}</span><p>{e.text}{e.pnl != null && <b className={e.pnl > 0 ? "up" : "down"}> {cash(e.pnl)}</b>}</p></li>)}</ol>
   </>;
 }

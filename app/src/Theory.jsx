@@ -1,8 +1,20 @@
-import React from "react";
+import React, { useState } from "react";
+import { Slider } from "./ui.jsx";
+import { num, signed } from "./format.js";
+
 const A = ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
+/** What beta does to a good and a bad year, with cash at 4% and picks that add nothing. */
+function Beta() {
+  const [b, setB] = useState(1), year = (m) => 0.04 + b * (m - 0.04);
+  return <section className="hero"><h2>Cancel the market's risk and you cancel its reward too</h2><p>Move beta and watch both years at once. Only skill at picking adds something on top.</p>
+    <div className="years">{[["When the market gains 20%", 0.2], ["When the market loses 20%", -0.2]].map(([t, m]) => { const v = year(m); return <div key={t}><div className="eyebrow">{t}</div><div className="big">{signed(v)}</div><div className="axis"><i style={{ [v < 0 ? "right" : "left"]: "50%", width: `${(Math.abs(v) / 0.34) * 50}%` }} /></div></div>; })}</div>
+    <div style={{ marginTop: 26 }}><Slider label="Your beta" min={0} max={1.5} step={0.05} value={b} show={(v) => num(v)} onChange={setB} help={b < 0.03 ? "Fully offset: you earn cash interest either way" : b < 0.97 ? "Partly offset: smaller falls and smaller gains" : b < 1.03 ? "You own the market" : "You own more than the market, so both grow"} /></div>
+    <p className="dim" style={{ margin: "14px 0 0" }}>Example with cash paying 4% and holdings that earn exactly what their beta predicts.</p></section>;
+}
+
 export default function Theory() {
-  return <article>
+  return <article><Beta />
     <section><h2>What your MBA course was describing</h2>
       <p>The number is called <b>beta</b>: how much a holding moves when the market moves 1%. (Delta is the same idea for options.) Combine holdings whose betas cancel and you have a <b>market-neutral</b> portfolio.</p>
       <p>Cancelling beta removes the market's risk, and its reward with it. What remains is cash interest plus <b>alpha</b>, the return beta doesn't explain. So a neutral portfolio beats the market only if your picks have alpha. Correlation alone cannot supply it.</p>

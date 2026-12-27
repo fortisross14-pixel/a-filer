@@ -31,7 +31,7 @@ export function analyse(data, holdings, days) {
   });
   const hedged = r.map((x, t) => x - b * win.mkt[t]);
   return {
-    total, w, betas, beta: b, vol, mktVol, marketShare: rho * rho, shrink, days: win.days,
+    total, w, betas, beta: b, vol, mktVol, marketShare: rho * rho, shrink, days: win.days, from: win.from, r, mkt: win.mkt,
     hedgedVol: std(hedged) * YR, diversified: 1 - vol / avgVol, shares,
     groups: [...groups.values()].sort((x, y) => y.risk - x.risk),
   };
