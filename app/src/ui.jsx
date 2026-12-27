@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 
 export function Tiles({ items }) {
   return <dl className="tiles">{items.map((t) => (
@@ -11,9 +11,11 @@ export function Pick({ label, value, options, onChange }) {
   </label>;
 }
 
-function useWidth() {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function useWidth() {
   const ref = useRef(null), [w, setW] = useState(700);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setW(ref.current.getBoundingClientRect().width || 700); // before the first paint, so nothing jumps
     const o = new ResizeObserver(([e]) => setW(e.contentRect.width));
     o.observe(ref.current);
     return () => o.disconnect();
@@ -43,7 +45,9 @@ export function LineChart({ x, series, log = false, format, formatX, height = 28
     ticks = ticks.filter((v) => v >= lo * 0.999 && v <= hi * 1.001);
   } else ticks = niceTicks(lo, hi);
   const years = x.map((d, i) => [Math.floor(d / 1e4), i]).filter(([y], i, a) => i && a[i - 1][0] !== y);
-  const every = Math.max(1, Math.ceil(years.length / Math.max(2, Math.floor(W / 90))));
+  const months = x.map((d, i) => [Math.floor(d / 100) % 100, i, Math.floor(d / 1e4)]).filter(([m], i, a) => i && a[i - 1][0] !== m);
+  const marks = years.length > 3 ? years : months.map(([m, i, y]) => [m === 1 || months.length > 14 ? `${MONTHS[m - 1]} ${y}` : MONTHS[m - 1], i]);
+  const every = Math.max(1, Math.ceil(marks.length / Math.max(2, Math.floor(W / 90))));
   const move = (e) => {
     const b = e.currentTarget.getBoundingClientRect();
     setAt(Math.max(0, Math.min(x.length - 1, Math.round(((e.clientX - b.left - pad.l) / (W - pad.l - pad.r)) * (x.length - 1)))));
@@ -56,7 +60,7 @@ export function LineChart({ x, series, log = false, format, formatX, height = 28
     {series.length > 1 && <div className="legend">{series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}</span>)}</div>}
     <svg width={W} height={height} role="img" aria-label={label} tabIndex={0} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)} onKeyDown={key} onBlur={() => setAt(null)}>
       {ticks.map((v) => <g key={v}><line className="grid" x1={pad.l} x2={W - pad.r} y1={py(v)} y2={py(v)} /><text x={pad.l - 8} y={py(v) + 4} textAnchor="end">{format(v, true)}</text></g>)}
-      {years.filter((_, i) => i % every === 0).map(([y, i]) => <text key={y} x={px(i)} y={height - 6} textAnchor="middle">{y}</text>)}
+      {marks.filter((_, i) => i % every === 0).map(([y, i]) => <text key={i} x={px(i)} y={height - 6} textAnchor="middle">{y}</text>)}
       {series.map((s) => <path key={s.name} d={s.values.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join("")} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" />)}
       {at != null && at < x.length && <><line className="cross" x1={px(at)} x2={px(at)} y1={pad.t} y2={height - pad.b} />{series.map((s) => <circle key={s.name} cx={px(at)} cy={py(s.values[at])} r="4" fill={s.color} className="dot" />)}</>}
     </svg>

@@ -1,0 +1,13 @@
+{
+  "from": "2004-01-01",
+  "fixes": [
+    ["AMD", 20080929, 5.03, 4.20, "Yahoo shows 6.00 and 3.00; high and low checked against Financial Modeling Prep"]
+  ],
+  "symbols": [
+    ["SPY", "S&P 500", "fund", 2], ["QQQ", "Nasdaq 100", "fund", 2], ["IWM", "Small US companies", "fund", 2],
+    ["GLD", "Gold", "fund", 2], ["TLT", "US Treasuries 20y+", "fund", 2], ["XLE", "Energy shares", "fund", 2], ["XLF", "Financial shares", "fund", 2],
+    ["AAPL", "Apple", "stock", 3], ["MSFT", "Microsoft", "stock", 3], ["NVDA", "Nvidia", "stock", 3], ["AMZN", "Amazon", "stock", 3],
+    ["GOOGL", "Alphabet", "stock", 3], ["META", "Meta", "stock", 3], ["TSLA", "Tesla", "stock", 3], ["AMD", "AMD", "stock", 3],
+    ["BTC-USD", "Bitcoin", "crypto", 10], ["ETH-USD", "Ethereum", "crypto", 10]
+  ]
+}

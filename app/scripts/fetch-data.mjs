@@ -1,27 +1,11 @@
 // Downloads market history into public/data. Run: npm run data
 // Exits non-zero, leaving existing files alone, if anything essential is missing.
 import { writeFile, readFile, mkdir } from "node:fs/promises";
+import { get, pool, sleep } from "./net.mjs";
 import { parseCSV, parseFrench, unzipFirst, toReturns, ymd } from "./parse.mjs";
 
 const here = new URL("..", import.meta.url);
 const universe = JSON.parse(await readFile(new URL("universe.json", here)));
-const UA = { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) market-research" };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function get(url, as = "text") {
-  let err;
-  for (let i = 0; i < 4; i++) {
-    if (i) await sleep(1500 * 2 ** i);
-    try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(45000) });
-      if (res.ok) return as === "buffer" ? Buffer.from(await res.arrayBuffer()) : res[as]();
-      err = new Error(`HTTP ${res.status}`);
-      if (res.status === 404 || res.status === 403) break;
-    } catch (e) { err = e.cause ?? e; }
-  }
-  throw new Error(`${new URL(url).host}: ${err.message}`);
-}
-
 // US closes settle by 21:15 UTC all year; before that, today's bar is unfinished.
 const now = new Date();
 const today = ymd(now);
@@ -41,9 +25,7 @@ async function stooq(id) {
 
 async function assets() {
   const prices = new Map(), failed = [];
-  const queue = universe.assets.map((a) => a[0]);
-  const worker = async () => { for (let id; (id = queue.shift()); ) await one(id); };
-  const one = async (id) => {
+  await pool(universe.assets.map((a) => a[0]), 4, async (id) => {
     try {
       const p = await yahoo(id);
       if (p.size < 300) throw new Error("too little history");
@@ -60,8 +42,7 @@ async function assets() {
       } catch { failed.push(`${id} (${e.message})`); }
     }
     await sleep(250);
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  });
   if (failed.length) console.warn("Missing:", failed.join(", "));
   const mustHave = universe.assets.filter((a) => a[2] !== "stock").map((a) => a[0]).filter((id) => !prices.has(id));
   if (mustHave.length) throw new Error(`No prices for ${mustHave.join(", ")}`);
